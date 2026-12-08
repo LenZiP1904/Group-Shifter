@@ -1,0 +1,11 @@
+{
+  "geode": "6.1.0",
+  "gd": {
+    "android": "2.2091"
+  },
+  "id": "lenzip.group-shifter",
+  "name": "Group Shifter",
+  "version": "v0.1.0",
+  "developer": "LenZiP",
+  "description": "Move, insert and shift group IDs while preserving level functionality."
+}
