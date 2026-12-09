@@ -17,3 +17,8 @@ jobs:
         with:
           sdk: given
           target: Android64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Group-Shifter-Android-ARM64
+          path: build/lenzip.group-shifter.geode
+          if-no-files-found: error
