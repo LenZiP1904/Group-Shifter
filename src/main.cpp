@@ -1,5 +1,5 @@
 #include <Geode/Geode.hpp>
-#include <Geode/modify/EditorUI.hpp>
+#include <Geode/modify/SetGroupIDLayer.hpp>
 #include <Geode/ui/Popup.hpp>
 #include <Geode/ui/TextInput.hpp>
 #include <charconv>
@@ -101,21 +101,23 @@ public:
 };
 }
 
-class $modify(GroupShifterEditorUI, EditorUI) {
-    bool init(LevelEditorLayer* editor) {
-        if (!EditorUI::init(editor)) return false;
+class $modify(GroupShifterGroupPopup, SetGroupIDLayer) {
+    bool init(GameObject* object, CCArray* objects) {
+        if (!SetGroupIDLayer::init(object, objects)) return false;
+
         auto* button = CCMenuItemSpriteExtra::create(
-            ButtonSprite::create("REMAP"), this, menu_selector(GroupShifterEditorUI::onRemap));
-        button->setScale(.65f);
-        auto* menu = CCMenu::create();
-        menu->setID("group-shifter-menu");
-        menu->setPosition({34.f, CCDirector::sharedDirector()->getWinSize().height * .5f});
-        menu->addChild(button);
-        addChild(menu);
+            ButtonSprite::create("REMAP", "bigFont.fnt", "GJ_button_04.png"),
+            this, menu_selector(GroupShifterGroupPopup::onRemap));
+        button->setID("group-shifter-remap");
+        button->setScale(.55f);
+        button->setPosition({-150.f, -77.f});
+        m_buttonMenu->addChild(button);
         return true;
     }
 
     void onRemap(CCObject*) {
-        if (auto* popup = RemapPopup::create(m_editorLayer)) popup->show();
+        if (auto* editor = LevelEditorLayer::get()) {
+            if (auto* popup = RemapPopup::create(editor)) popup->show();
+        }
     }
 };
