@@ -115,8 +115,8 @@ class $modify(GroupShifterGroupPopup, SetGroupIDLayer) {
             this, menu_selector(GroupShifterGroupPopup::onRemap));
         button->setID("group-shifter-remap");
         button->setScale(.55f);
-        button->setPosition({-150.f, -77.f});
-        m_buttonMenu->addChild(button);
+        button->setPosition({-194.f, 126.f});
+        m_buttonMenu->addChild(button, 10);
         return true;
     }
 
