@@ -3,17 +3,18 @@
 #include <Geode/ui/Popup.hpp>
 #include <Geode/ui/TextInput.hpp>
 #include <charconv>
+#include <optional>
 #include "../remap.hpp"
 
 using namespace geode::prelude;
 
 namespace {
-int readNumber(TextInput* input) {
+std::optional<int> readNumber(TextInput* input) {
     auto const& text = input->getString();
     int value = 0;
     auto result = std::from_chars(text.data(), text.data() + text.size(), value);
     if (result.ec != std::errc{} || result.ptr != text.data() + text.size()) {
-        throw std::invalid_argument("Enter a whole number in each required field.");
+        return std::nullopt;
     }
     return value;
 }
@@ -64,7 +65,11 @@ class RemapPopup : public geode::Popup {
             auto const mode = static_cast<Mode>(static_cast<CCNode*>(sender)->getTag());
             auto const first = readNumber(m_first);
             auto const last = mode == Mode::Insert ? first : readNumber(m_last);
-            auto const amount = mode == Mode::Move ? 0 : readNumber(m_amount);
+            auto const amount = mode == Mode::Move ? std::optional<int>{0} : readNumber(m_amount);
+            if (!first || !last || !amount) {
+                geode::createQuickPopup("Remap Preview", "Enter a whole number in each required field.", "OK");
+                return;
+            }
             IDs used;
             for (auto* object : CCArrayExt<GameObject*>(m_editor->getAllObjects())) {
                 if (!object->m_groups) continue;
@@ -72,7 +77,7 @@ class RemapPopup : public geode::Popup {
                     used.insert((*object->m_groups)[i]);
                 }
             }
-            auto const mapping = plan(mode, used, first, last, amount, 9999);
+            auto const mapping = plan(mode, used, *first, *last, *amount, 9999);
             auto message = fmt::format("{} group IDs would change.", mapping.size());
             int shown = 0;
             for (auto const& [source, target] : mapping) {
