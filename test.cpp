@@ -10,4 +10,13 @@ int main(){
  m=plan(Mode::Shift,{10,11,12},10,12,1,9999); assert(remap(12,m)==13);
  try { plan(Mode::Shift,{10,11,30},10,11,20,9999); assert(false); } catch(const std::invalid_argument&) {}
  try { plan(Mode::Insert,{9999},1,0,1,9999); assert(false); } catch(const std::invalid_argument&) {}
+ const char* error = nullptr;
+ IDs blockers;
+ m = plan(Mode::Shift, {10,11,12,13,14,15,16,17}, 10, 15, 2, 9999, &error, &blockers);
+ assert(error && m.empty() && (blockers == IDs{16,17}));
+ m = plan(Mode::Shift, {8,9,10,11,12}, 10, 12, -2, 9999, &error, &blockers);
+ assert(error && m.empty() && (blockers == IDs{8,9}));
+ m = plan(Mode::Shift, {10,11,12}, 10, 12, 1, 9999, &error, &blockers);
+ assert(!error && blockers.empty() && remap(12,m)==13);
 }
+
