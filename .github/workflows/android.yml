@@ -1,24 +1,93 @@
-name: Android ARM64 preview
-
+name: Cross-platform Geode packages
 on:
+  workflow_dispatch:
   push:
     branches: [main]
-  workflow_dispatch:
-
+    paths:
+      - 'src/**'
+      - main.cpp
+      - remap.hpp
+      - test.cpp
+      - 'tests/**'
+      - mod.json
+      - CMakeLists.txt
+      - .github/workflows/android.yml
 permissions:
   contents: read
-
 jobs:
-  build:
-    runs-on: ubuntu-latest
+  tests:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - uses: geode-sdk/build-geode-mod@main
+      - run: cmake -S . -B build-tests -DGROUP_SHIFTER_TESTS=ON -DCMAKE_BUILD_TYPE=Debug
+      - run: cmake --build build-tests --config Debug
+      - run: ctest --test-dir build-tests -C Debug --output-on-failure
+  build:
+    needs: tests
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: Win64
+            suffix: win
+            binary: dll
+            os: windows-latest
+          - target: Android64
+            suffix: android64
+            binary: android64.so
+            os: ubuntu-latest
+          - target: Android32
+            suffix: android32
+            binary: android32.so
+            os: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build native mod
+        uses: geode-sdk/build-geode-mod@main
+        id: build
         with:
+          target: ${{ matrix.target }}
           sdk: given
-          target: Android64
+      - name: Validate and name package
+        shell: bash
+        env:
+          PACKAGE: ${{ steps.build.outputs.build-output }}
+          ABI: ${{ matrix.binary }}
+          SUFFIX: ${{ matrix.suffix }}
+        run: |
+          python - <<'PY'
+          import json, os, pathlib, shutil, struct, zipfile
+          src=json.loads(pathlib.Path('mod.json').read_text(encoding='utf-8-sig'))
+          matches=list(pathlib.Path(os.environ['PACKAGE']).rglob('*.geode'))
+          assert len(matches)==1, matches
+          suffix=os.environ['SUFFIX']
+          abi=os.environ['ABI']
+          with zipfile.ZipFile(matches[0]) as z:
+              assert z.testzip() is None
+              meta=json.loads(z.read('mod.json'))
+              assert meta['id']==src['id'] and meta['version']==src['version']
+              platform='win' if suffix=='win' else 'android'
+              assert meta['gd'][platform]==src['gd'][platform]
+              binary=z.read(meta['id']+'.'+abi)
+              if suffix=='win':
+                  assert binary[:2]==b'MZ'
+                  pe=struct.unpack_from('<I',binary,0x3c)[0]
+                  assert binary[pe:pe+4]==b'PE\0\0'
+                  assert struct.unpack_from('<H',binary,pe+4)[0]==0x8664
+              else:
+                  assert binary[:4]==b'\x7fELF' and binary[5]==1
+                  assert binary[4]==(2 if suffix=='android64' else 1)
+                  assert struct.unpack_from('<H',binary,18)[0]==(183 if suffix=='android64' else 40)
+          out=pathlib.Path('verified-packages')
+          out.mkdir(exist_ok=True)
+          shutil.copy2(matches[0],out/f"{src['id']}-{src['version']}-{suffix}.geode")
+          PY
       - uses: actions/upload-artifact@v4
         with:
-          name: Group-Shifter-Android-ARM64
-          path: build/lenzip.group-shifter.geode
+          name: verified-${{ matrix.suffix }}
+          path: verified-packages/*.geode
           if-no-files-found: error

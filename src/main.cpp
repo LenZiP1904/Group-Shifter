@@ -16,6 +16,7 @@ namespace {
 using group_shifter::Mode;
 constexpr Mode visibleModes[] = {Mode::Move, Mode::Shift};
 std::optional<int> readNumber(TextInput* input) {
+    if (!input) return std::nullopt;
     auto const& text = input->getString();
     int value = 0;
     auto result = std::from_chars(text.data(), text.data() + text.size(), value);
@@ -72,9 +73,12 @@ class RemapPopup : public geode::Popup {
 
     group_shifter::IDs usedGroups() const {
         group_shifter::IDs used;
-        for (auto* object : CCArrayExt<GameObject*>(m_editor->getAllObjects())) {
-            if (!object->m_groups) continue;
-            for (int i = 0; i < object->m_groupCount && i < 10; ++i) {
+        if (!m_editor || LevelEditorLayer::get() != m_editor) return used;
+        auto* objects = m_editor->getAllObjects();
+        if (!objects) return used;
+        for (auto* object : CCArrayExt<GameObject*>(objects)) {
+            if (!object || !object->m_groups) continue;
+            for (int i = 0; i < object->m_groupCount && i < static_cast<int>(object->m_groups->size()); ++i) {
                 used.insert((*object->m_groups)[i]);
             }
         }
@@ -82,6 +86,7 @@ class RemapPopup : public geode::Popup {
     }
 
     std::optional<int> refreshShiftEnd() {
+        if (!m_editor || LevelEditorLayer::get() != m_editor || !m_last) return std::nullopt;
         auto const nextFree = m_editor->getNextFreeGroupID({});
         if (nextFree <= 1) {
             m_last->setString("");
@@ -93,6 +98,7 @@ class RemapPopup : public geode::Popup {
     void onPreview(CCObject*) {
         using namespace group_shifter;
         try {
+            if (!m_editor || LevelEditorLayer::get() != m_editor) return;
             auto const mode = m_mode;
             auto const first = readNumber(m_first);
             auto const last = mode == Mode::Shift ? refreshShiftEnd() : readNumber(m_last);
@@ -155,11 +161,12 @@ public:
 
 namespace {
 CCMenuItemSpriteExtra* findStockButton(CCNode* node, std::string_view name) {
+    if (!node) return nullptr;
     if (auto* item = typeinfo_cast<CCMenuItemSpriteExtra*>(node)) {
         if (auto* sprite = typeinfo_cast<ButtonSprite*>(item->getNormalImage())) {
             if (sprite->m_label) {
-                std::string_view caption = sprite->m_label->getString();
-                if (caption == name) return item;
+                const char* caption = sprite->m_label->getString();
+                if (caption && std::string_view(caption) == name) return item;
             }
         }
     }
@@ -200,7 +207,9 @@ class $modify(GroupShifterAlertLayer, FLAlertLayer) {
             auto* stockBackground = original->m_BGSprite;
             auto* background = stockBackground->resizableSpriteWithCapInsets(stockBackground->getCapInsets());
             auto* stockLabel = original->m_label;
-            auto* label = CCLabelBMFont::create(captions[row], stockLabel->getFntFile());
+            auto const* font = stockLabel->getFntFile();
+            if (!font || !*font) continue;
+            auto* label = CCLabelBMFont::create(captions[row], font);
             if (!background || !label) continue;
             auto* face = CCNode::create();
             face->setContentSize(original->getContentSize());
