@@ -1,4 +1,4 @@
-# Group Shifter — remapping core only
+# Group Shifter - remapping core only
 Target integration: Geode 6.1.0, Android ARM64. This is not an installable mod.
 The pure C++17 planner accepts a set of all occupied IDs, including named-only and reference-only IDs. The caller must supply the verified game limit. Apply the mapping once to each original reference, never recursively. The tests use an illustrative limit of 9999, not a verified game constant.
 

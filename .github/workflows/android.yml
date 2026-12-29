@@ -91,3 +91,26 @@ jobs:
           name: verified-${{ matrix.suffix }}
           path: verified-packages/*.geode
           if-no-files-found: error
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: verified-*
+          path: packages
+          merge-multiple: true
+      - name: Publish verified packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(python -c "import json; print(json.load(open('mod.json'))['version'])")
+          if gh release view "$version" >/dev/null 2>&1; then
+            echo "Release $version already exists; leaving it intact."
+          else
+            gh release create "$version" packages/*.geode --target "$GITHUB_SHA" --title "$version" --prerelease --notes "Verified Windows x64 and Android packages."
+          fi

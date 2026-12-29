@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.21)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-project(GroupShifter VERSION 0.1.9)
+project(GroupShifter VERSION 0.1.10)
 
 option(GROUP_SHIFTER_TESTS "Build standalone remap tests" OFF)
 if(GROUP_SHIFTER_TESTS)
